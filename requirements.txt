@@ -1,13 +1,13 @@
 langchain>=0.3.0
 langchain-community>=0.3.0
 langchain-openai>=0.3.0
-langchain-textsplitter>=0.3.0
+langchain-text-splitters>=0.3.0
 
 #local vector database.
 faiss-cpu>=1.8.0
 
 #optional vector database.
-langchain-pinecone>=0.3.0
+langchain-pinecone>=0.2.0
 
 #keyboard search and retrieval.
 rank-bm25>=0.2.2

@@ -6,7 +6,7 @@ load_dotenv()
 
 def get_int(name: str, default: int = 0) -> int:
     """Get an integer value from environment variables."""
-    raw_value = os.getenv(name, default)
+    raw_value = os.getenv(name, str(default))
     if raw_value is None or raw_value.strip() == "":
         return default
     try:
@@ -18,7 +18,7 @@ def get_int(name: str, default: int = 0) -> int:
 #Defining root directory of the project
 PROJECT_ROOT = Path(__file__).parent.parent
 
-DOCUMENT_DIR = PROJECT_ROOT / "data" / "documents"
+DOCUMENTS_DIR = PROJECT_ROOT / "data" / "documents"
 EVALUATION_DIR = PROJECT_ROOT / "data" / "evaluation"
 VECTORSTORE_DIR = PROJECT_ROOT / "vectorstore"
 FAISS_DIR = PROJECT_ROOT / VECTORSTORE_DIR / "faiss"

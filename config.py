@@ -25,11 +25,11 @@ FAISS_DIR = PROJECT_ROOT / VECTORSTORE_DIR / "faiss"
 
 DOC_STORE_PATH = VECTORSTORE_DIR / "doc_store.json"
 
-#OPENAI MODELS
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY","")
-OPENAI_CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-4o-mini")
-OPENAI_EMBEDDING_MODEL = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
-LLM_TEMPERATURE = 0
+#GOOGLE MODELS
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "")
+GEMINI_CHAT_MODEL = os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash") 
+GEMINI_EMBEDDING_MODEL = os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001")
+LLM_TEMPERATURE = 0  
 
 #FAISS CONFIG
 VECTOR_DB = os.getenv("VECTOR_DB", "faiss").strip().lower()
@@ -44,7 +44,7 @@ CHILD_CHUNK_SIZE = get_int("CHILD_CHUNK_SIZE", 500)
 CHILD_CHUNK_OVERLAP = get_int("CHILD_CHUNK_OVERLAP", 50)
 
 #RETRIEVAL CONFIG
-NUM_QUERY_VARIENTS = get_int("NUM_QUERY_VARIENTS", 3)
+NUM_QUERY_VARIANTS = get_int("NUM_QUERY_VARIANTS", 3)
 VECTOR_TOP_K = get_int("VECTOR_TOP_K", 6)
 BM25_TOP_K = get_int("BM25_TOP_K", 6)
 
@@ -52,18 +52,18 @@ HYBRID_TOP_K =get_int("HYBRID_TOP_K", 8)
 RERANK_TOP_K = get_int("RERANK_TOP_K", 5)
 
 MIN_RERANK_SCORE = float(get_int("MIN_RERANK_SCORE", "-4"))
-MAX_CONTEXT_CHARS = get_int("MAX_CONTEXT_CHARS", 8000)
+MAX_CONTENT_CHARS = get_int("MAX_CONTENT_CHARS", 8000)
 
 RERANKER = os.getenv("RERANKER", "cross-encoder/ms-marco-MiniLM-L-6-v2").strip().lower()
 
 CROSS_ENCODER_MODEL = os.getenv("CROSS_ENCODER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2").strip().lower()
 
-MEMORY_WINDOW = get_int("MEMORY_WINDOW", 5)
+MEMORY_WINDOW_SIZE= get_int("MEMORY_WINDOW_SIZE", 4)
 
 
-def check_openai_key() -> None:
-    if not OPENAI_API_KEY:
-        raise ValueError("OPENAI_API_KEY is not set. Please set it in your environment variables.")
+def check_google_api_key() -> None:
+    if not GOOGLE_API_KEY:
+        raise ValueError("GOOGLE_API_KEY is not set. Please set it in your environment variables.")
 
 
 def check_pinecone_config() -> None:
@@ -74,8 +74,8 @@ def check_pinecone_config() -> None:
 
 def describe_setting() -> dict:
     return {
-        "chat_model": OPENAI_CHAT_MODEL,
-        "embedding_model": OPENAI_EMBEDDING_MODEL,
+        "chat_model": GEMINI_CHAT_MODEL,
+        "embedding_model": GEMINI_EMBEDDING_MODEL,
         "vector_db": VECTOR_DB,
         "parent_chunk_size": PARENT_CHUNK_SIZE,
         "parent_chunk_overlap": PARENT_CHUNK_OVERLAP,

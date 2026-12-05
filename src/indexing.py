@@ -45,7 +45,7 @@ def _dicts_to_documents(items: List[dict]) -> List[Document]:
         A list of Documents.
     """
     return [
-        Document(page_content = items["page_content"], metadata = item["metadata"])
+        Document(page_content = item["page_content"], metadata = item["metadata"])
         for item in items
     ]
 
@@ -211,7 +211,8 @@ def _pinecone_class():
     try:
         from langchain_pinecone import PineconeVectorStore
     except ImportError as e:
-        raise ImportError("VECTOR_DB=pinecone needs the Pinecone packed, do pip install it.")    
+        raise ImportError("VECTOR_DB=pinecone needs the Pinecone packed, do pip install it.") from e
+    return PineconeVectorStore
 
 
 def build_index(documents: List[Document]) -> Dict[str, int]:
@@ -263,7 +264,7 @@ def update_index(documents: List[Document]) -> Dict[str, int]:
         A summary dictionary with how many chunks were added and how many were
         skipped as duplicates.
     """
-    existing_parents, existing_children = load_vector_store()    
+    existing_parents, existing_children = load_doc_store()    
     if not existing_children:
         return build_index(documents)
     

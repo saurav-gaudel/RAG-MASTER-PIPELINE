@@ -130,7 +130,7 @@ def answer_question(
             },
         }
 
-     # Step 3: swap each small child for its larger parent, so the LLM reads
+    # Step 3: swap each small child for its larger parent, so the LLM reads
     # complete paragraphs instead of 400-character fragments.
     candidate_parents = record_parent(candidate_children, pipeline["parent_lookup"])
 
@@ -165,7 +165,7 @@ def generate_answer(
     memory: InMemoryChatMessageHistory,
 ) -> str:
     """
-    Ask the OpenAI chat model to answer the question from the given context.
+    Ask the Gemini chat model to answer the question from the given context.
 
     Separating this from the retrieval steps makes the pipeline easier to
     follow, and lets you experiment with the prompt without touching
@@ -181,6 +181,8 @@ def generate_answer(
     """
     # The "|" operator builds a LangChain chain:
     # prompt -> model -> plain string. Each step feeds the next.
+    # StrOutputParser also normalises Gemini's AIMessage.content (which can
+    # be a string or a list of content blocks) into plain text.
     chain = ANSWER_PROMPT | get_chat_model() | StrOutputParser()
 
     try:
@@ -194,8 +196,10 @@ def generate_answer(
     except Exception as error:
         logger.error("Answer generation failed: %s", error)
         return (
-            "Sorry, the OpenAI request failed. Check your API key, your "
-            f"internet connection and your usage limits.\n\nDetails: {error}"
+            "Sorry, the Gemini request failed. Check your GOOGLE_API_KEY, "
+            "your internet connection, and your free-tier quota (429 errors "
+            "mean you are being rate-limited - wait a minute and try again)."
+            f"\n\nDetails: {error}"
         )
 
 

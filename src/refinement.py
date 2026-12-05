@@ -89,7 +89,8 @@ def apply_context_budget(documents: List[Document]) -> List[Document]:
 
     for document in documents:
         length = len(document.page_content)
-        if used_characters + length > config.MAX_CONTEXT_CHARS:
+        if used_characters + length > config.MAX_CONTENT_CHARS:
+
             continue
         selected.append(document)
         used_characters += length
@@ -98,7 +99,7 @@ def apply_context_budget(documents: List[Document]) -> List[Document]:
     # whole budget, send a trimmed version of it rather than empty context.
     if not selected and documents:
         trimmed = Document(
-            page_content=documents[0].page_content[: config.MAX_CONTEXT_CHARS],
+            page_content=documents[0].page_content[: config.MAX_CONTENT_CHARS],
             metadata=documents[0].metadata,
         )
         selected.append(trimmed)

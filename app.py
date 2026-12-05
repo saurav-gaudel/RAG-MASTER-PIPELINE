@@ -16,7 +16,7 @@ from src.rag_pipeline import answer_question, load_pipeline
 from src.reranking import reranker_status
 
 # Show our own INFO messages, but keep third-party libraries (httpx, faiss,
-# openai) at WARNING so the terminal stays readable during a demo.
+# google-genai) at WARNING so the terminal stays readable during a demo.
 logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
 logging.getLogger("src").setLevel(logging.INFO)
 
@@ -185,8 +185,9 @@ def run_build() -> None:
     """
     Rebuild the whole index from everything in `data/documents`.
 
-    Shows a spinner while OpenAI embeds the chunks, because this is the one
-    step that can take a while (and costs a few cents).
+    Shows a spinner while Gemini embeds the chunks. On the free tier this is
+    free but rate-limited: a very large document set can hit a 429
+    RESOURCE_EXHAUSTED, in which case wait a minute and click Build again.
     """
     try:
         with st.spinner("Loading documents, chunking and embedding..."):
@@ -315,10 +316,11 @@ def main() -> None:
 
     show_debug = render_sidebar()
 
-    if not config.OPENAI_API_KEY:
+    if not config.GOOGLE_API_KEY:
         st.warning(
-            "No OpenAI API key found. Copy `.env.example` to `.env`, add your "
-            "key, then restart the app."
+            "No Google Gemini API key found. Copy `.env.example` to `.env`, "
+            "set `GOOGLE_API_KEY` (get a free key at "
+            "https://aistudio.google.com/apikey), then restart the app."
         )
         return
 

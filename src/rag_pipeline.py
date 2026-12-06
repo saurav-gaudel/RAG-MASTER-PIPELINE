@@ -1,5 +1,4 @@
 import logging
-from turtle import st
 from typing import Dict, List
 
 from langchain_core.chat_history import InMemoryChatMessageHistory
@@ -102,16 +101,6 @@ def answer_question(
     Raises:
         ValueError: If the question is empty.
     """
-    # To help debug the pipeline, we print the intermediate results to the  
-    
-    st.write("DEBUG: Step 1 - Generating queries")
-    queries = generate_query_variants(question, history_text)
-    st.write(f"DEBUG: Queries generated: {queries}")
-
-    st.write("DEBUG: Step 2 - Hybrid retrieval")
-    candidate_children = hybrid_retrieve(...)
-    st.write(f"DEBUG: Retrieved {len(candidate_children)} children")
-    
     if not question or not question.strip():
         raise ValueError("Please type a question first.")
 
@@ -181,14 +170,6 @@ def generate_answer(
     Separating this from the retrieval steps makes the pipeline easier to
     follow, and lets you experiment with the prompt without touching
     retrieval.
-
-    Args:
-        question: The user's original question.
-        context_text: The formatted context produced by refinement.
-        memory: Conversation history, for natural follow-up answers.
-
-    Returns:
-        The answer text, or a readable error message if the API call fails.
     """
     # The "|" operator builds a LangChain chain:
     # prompt -> model -> plain string. Each step feeds the next.
@@ -220,13 +201,6 @@ def summarise_documents(documents: List[Document], preview_chars: int = 300) -> 
 
     Showing full chunks would flood the screen, so we show the source, the
     reranker score where available and the first few lines of text.
-
-    Args:
-        documents: Documents from any pipeline step.
-        preview_chars: How much of the text to show.
-
-    Returns:
-        A list of dictionaries with "source", "score" and "preview" keys.
     """
     summaries = []
     for document in documents:

@@ -58,7 +58,7 @@ def get_recent_messages(memory: InMemoryChatMessageHistory) -> List[BaseMessage]
         The most recent messages, oldest first. MEMORY_WINDOW counts
         question/answer pairs, so a window of 4 keeps 8 messages.
     """
-    return memory.messages[-(config.MEMORY_WINDOW * 2):]
+    return memory.messages[-(config.MEMORY_WINDOW_SIZE * 2):]
 
 
 def format_history(memory: InMemoryChatMessageHistory) -> str:

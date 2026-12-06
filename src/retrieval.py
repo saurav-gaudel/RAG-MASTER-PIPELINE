@@ -1,4 +1,5 @@
 import logging
+import re
 from typing import Dict, List
 
 from langchain_community.retrievers import BM25Retriever
@@ -36,104 +37,86 @@ MULTI_QUERY_PROMPT = ChatPromptTemplate.from_messages(
 def generate_query_variants(question: str, history: str = "") -> List[str]:
     """
     Ask the LLM to rewrite the question in a few different ways.
-
-    Users and documents rarely use the same words. Someone asks about "time
-    off" while the handbook says "annual leave", so a single search can miss
-    the right chunk. Searching with several phrasings makes a miss far less
-    likely.
-
-    Passing the conversation history also fixes follow-up questions: "does it
-    apply to enterprise customers?" is rewritten into something searchable
-    like "does the refund policy apply to enterprise customers?".
-
-    Args:
-        question: The user's original question.
-        history: Recent conversation text, or "" for the first question.
-
-    Returns:
-        A list of queries. The original question is always first, so the
-        pipeline still works if the LLM call returns nothing useful.
-
-    Example:
-        "What is the refund policy?" ->
-            ["What is the refund policy?",
-             "How do refunds work?",
-             "money back guarantee terms"]
     """
-    pass    
+    chain = MULTI_QUERY_PROMPT | get_chat_model() | StrOutputParser()
+    
+    try:
+        raw_output = chain.invoke({
+            "num_variants": config.NUM_QUERY_VARIANTS,
+            "history": history or "(none)",
+            "question": question
+        })
+    except Exception as error:
+        logger.warning("Query generation failed, using original query only: %s", error)
+        return [question]
+
+    # Clean up the model's output (remove numbers, bullets, blank lines)
+    lines = raw_output.strip().split("\n")
+    variants = [question]  # Always include the original first
+    
+    for line in lines:
+        # Remove leading bullets, numbers, and whitespace
+        clean_line = re.sub(r"^\s*(\d+[\.\)]|[-*])\s*", "", line).strip()
+        if clean_line and clean_line not in variants:
+            variants.append(clean_line)
+            
+    # Limit to the requested number of variants (including the original)
+    return variants[:config.NUM_QUERY_VARIANTS]
 
 
 def build_keyword_retriever(children: List[Document]) -> BM25Retriever:
     """
     Build a BM25 keyword retriever over the child chunks.
-
-    Vector search understands meaning but can miss exact strings such as
-    "SOC 2", "v2.4" or "TN-4410". BM25 is old-fashioned word matching and is
-    excellent at exactly those cases, which is why we run both.
-
-    Args:
-        children: The small chunks stored in `doc_store.json`.
-
-    Returns:
-        A BM25Retriever ready to answer queries.
     """
-    pass    
+    return BM25Retriever.from_documents(children, k=config.BM25_TOP_K)
 
 
 def search_vector_store(store: VectorStore, query: str, k: int) -> List[Document]:
     """
     Run one semantic (meaning-based) search against the vector database.
-
-    Args:
-        store: The FAISS or Pinecone vector store.
-        query: One search query.
-        k: How many chunks to return.
-
-    Returns:
-        Up to `k` child chunks, most similar first. Returns an empty list if
-        the search fails, so one bad query cannot break the whole pipeline.
     """
-    pass    
+    try:
+        return store.similarity_search(query, k=k)
+    except Exception as error:
+        logger.warning("Vector search failed for query '%s': %s", query, error)
+        return []
 
 
 def search_keywords(retriever: BM25Retriever, query: str) -> List[Document]:
     """
     Run one keyword (BM25) search over the child chunks.
-
-    Args:
-        retriever: The BM25 retriever built by `build_keyword_retriever`.
-        query: One search query.
-
-    Returns:
-        The best keyword matches, most relevant first.
     """
-    pass    
+    try:
+        return retriever.invoke(query)
+    except Exception as error:
+        logger.warning("BM25 search failed for query '%s': %s", query, error)
+        return []
 
 
 def fuse_results(ranked_list: List[List[Document]], top_k: int) -> List[Document]:
     """
     Merge several result lists into one, using Reciprocal Rank Fusion (RRF).
-
-    We now have many result lists (one per query, per search method) and need
-    a single ranking. RRF is the simple, standard way to do this: a document
-    scores 1 / (60 + its position) in every list it appears in, and the scores
-    are added up. A chunk that several searches agree on rises to the top.
-
-    Args:
-        ranked_lists: Each inner list is one search result, best match first.
-        top_k: How many documents to keep.
-
-    Returns:
-        A single de-duplicated list of documents, best first.
-
-    Example:
-        Chunk A is 1st in one list and 3rd in another:
-            1/(60+0) + 1/(60+2) = 0.0328
-        Chunk B is 1st in one list only:
-            1/(60+0) = 0.0167
-        So chunk A wins.
     """
-    pass    
+    rrf_scores = {}
+    doc_map = {}  # Keeps track of unique documents by their chunk_id or text
+
+    for results in ranked_list:
+        for rank, doc in enumerate(results):
+            # Use chunk_id if available, otherwise fall back to the first 100 chars
+            doc_id = doc.metadata.get("chunk_id", doc.page_content[:100])
+            
+            if doc_id not in doc_map:
+                doc_map[doc_id] = doc
+                rrf_scores[doc_id] = 0.0
+                
+            # RRF formula: 1 / (60 + rank)
+            rrf_scores[doc_id] += 1.0 / (60 + rank)
+
+    # Sort by score descending
+    sorted_doc_ids = sorted(rrf_scores.keys(), key=lambda x: rrf_scores[x], reverse=True)
+    
+    # Return the top_k documents
+    return [doc_map[doc_id] for doc_id in sorted_doc_ids[:top_k]]
 
 
 def hybrid_retrieve(
@@ -143,19 +126,20 @@ def hybrid_retrieve(
 ) -> List[Document]:
     """
     Run every query through both search methods and fuse the results.
-
-    This is the "Hybrid Retrieval" technique. With 4 queries we perform 8
-    searches (4 semantic + 4 keyword) and merge them into one candidate list.
-
-    Args:
-        queries: The original question plus its rewritten variants.
-        store: The vector database.
-        keyword_retriever: The BM25 retriever.
-
-    Returns:
-        The fused list of candidate child chunks (at most HYBRID_TOP_K).
     """
-    pass    
+    all_ranked_lists = []
+    
+    for query in queries:
+        # 1. Semantic search
+        vector_results = search_vector_store(store, query, k=config.VECTOR_TOP_K)
+        all_ranked_lists.append(vector_results)
+        
+        # 2. Keyword search
+        keyword_results = search_keywords(keyword_retriever, query)
+        all_ranked_lists.append(keyword_results)
+        
+    # Merge all lists using RRF
+    return fuse_results(all_ranked_lists, top_k=config.HYBRID_TOP_K)
 
 
 def record_parent(
@@ -164,18 +148,17 @@ def record_parent(
 ) -> List[Document]:
     """
     Replace each retrieved child chunk with the larger parent chunk it came from.
-
-    The small child chunk was perfect for *finding* the right place in the
-    document, but it is often too short to *answer* from. Its parent holds the
-    surrounding sentences the LLM needs, so we hand the parent over instead.
-
-    Args:
-        children: Child chunks returned by hybrid retrieval, best first.
-        parent_lookup: Mapping of parent_id to parent Document.
-
-    Returns:
-        Parent documents in the same order, with duplicates removed. Two
-        children from the same parent collapse into a single parent, which
-        also stops us from sending the same text to the LLM twice.
-    """    
-    pass
+    """
+    parents = []
+    seen_parent_ids = set()
+    
+    for child in children:
+        parent_id = child.metadata.get("parent_id")
+        if not parent_id:
+            continue
+            
+        if parent_id not in seen_parent_ids and parent_id in parent_lookup:
+            parents.append(parent_lookup[parent_id])
+            seen_parent_ids.add(parent_id)
+            
+    return parents

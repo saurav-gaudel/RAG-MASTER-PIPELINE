@@ -1,4 +1,5 @@
 import logging
+from turtle import st
 from typing import Dict, List
 
 from langchain_core.chat_history import InMemoryChatMessageHistory
@@ -101,6 +102,16 @@ def answer_question(
     Raises:
         ValueError: If the question is empty.
     """
+    # To help debug the pipeline, we print the intermediate results to the  
+    
+    st.write("DEBUG: Step 1 - Generating queries")
+    queries = generate_query_variants(question, history_text)
+    st.write(f"DEBUG: Queries generated: {queries}")
+
+    st.write("DEBUG: Step 2 - Hybrid retrieval")
+    candidate_children = hybrid_retrieve(...)
+    st.write(f"DEBUG: Retrieved {len(candidate_children)} children")
+    
     if not question or not question.strip():
         raise ValueError("Please type a question first.")
 

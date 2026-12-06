@@ -27,7 +27,7 @@ DOC_STORE_PATH = VECTORSTORE_DIR / "doc_store.json"
 
 #GOOGLE MODELS
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "")
-GEMINI_CHAT_MODEL = os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash") 
+GEMINI_CHAT_MODEL = os.getenv("GEMINI_CHAT_MODEL", "gemini-3.5-flash-lite").strip().lower()
 GEMINI_EMBEDDING_MODEL = os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001")
 LLM_TEMPERATURE = 0  
 

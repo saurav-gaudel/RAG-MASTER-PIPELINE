@@ -1,4 +1,5 @@
 import logging
+import traceback
 
 import streamlit as st
 
@@ -301,10 +302,6 @@ def render_sources(sources: list) -> None:
 def main() -> None:
     """
     Draw the page and handle one chat turn per rerun.
-
-    This is the entry point Streamlit executes. It keeps the layout simple:
-    a sidebar for controls, a chat transcript in the middle, and an input box
-    at the bottom.
     """
     init_session_state()
 
@@ -319,8 +316,7 @@ def main() -> None:
     if not config.GOOGLE_API_KEY:
         st.warning(
             "No Google Gemini API key found. Copy `.env.example` to `.env`, "
-            "set `GOOGLE_API_KEY` (get a free key at "
-            "https://aistudio.google.com/apikey), then restart the app."
+            "set `GOOGLE_API_KEY`, then restart the app."
         )
         return
 
@@ -331,8 +327,7 @@ def main() -> None:
         )
         return
 
-    # Redraw the conversation so far. Streamlit forgets the screen on every
-    # rerun, so we repaint it from st.session_state.messages each time.
+    # Redraw the conversation so far.
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
@@ -359,6 +354,8 @@ def main() -> None:
                 result = answer_question(question, pipeline, st.session_state.memory)
             except Exception as error:
                 st.error(f"Something went wrong: {error}")
+                import traceback
+                st.code(traceback.format_exc()) # This will print the exact file and line of the real error
                 return
 
         st.markdown(result["answer"])
@@ -366,7 +363,6 @@ def main() -> None:
         if show_debug:
             render_debug_panel(result["debug"])
 
-    # Save the turn in both places: the LLM's memory and the on-screen log.
     add_exchange(st.session_state.memory, question, result["answer"])
     st.session_state.messages.append(
         {

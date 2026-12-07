@@ -33,6 +33,7 @@ LLM_TEMPERATURE = 0
 
 #FAISS CONFIG
 VECTOR_DB = os.getenv("VECTOR_DB", "faiss").strip().lower()
+
 PINECONE_API_KEY = os.getenv("PINECONE_API_KEY", "")
 PINECONE_INDEX_NAME = os.getenv("PINECONE_INDEX_NAME", "")
 PINECONE_NAMESPACE = os.getenv("PINECONE_NAMESPACE", "")

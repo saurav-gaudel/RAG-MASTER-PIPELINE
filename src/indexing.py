@@ -128,6 +128,7 @@ def create_vector_store(children: List[Document]) -> VectorStore:
     
     if config.VECTOR_DB == "pinecone":
         config.check_pinecone_config()
+        _ensure_pinecone_index_exists(embeddings)
         PineconeVectoreStore = _pinecone_class()
         return PineconeVectoreStore.from_documents(
             children,
@@ -170,6 +171,7 @@ def load_vector_store() -> VectorStore:
 
     if config.VECTOR_DB == "pinecone":
         config.check_pinecone_config()
+        _ensure_pinecone_index_exists(embeddings)
         PineconeVectorStore = _pinecone_class()
         return PineconeVectorStore.from_existing_index(
             index_name = config.PINECONE_INDEX_NAME,
@@ -375,3 +377,40 @@ def index_summary() -> Dict[str, object]:
         "children": len(children),
         "files": filenames,
     }
+
+def _ensure_pinecone_index_exists(embeddings) -> None:
+    """
+    Check if the configured Pinecone index exists. If not, create it automatically.
+    
+    Pinecone requires indexes to be created with the exact dimension of your
+    embedding model before you can insert data. This function calculates the
+    dimension dynamically so you don't have to hardcode it.
+    """
+    try:
+        from pinecone import Pinecone, ServerlessSpec
+    except ImportError:
+        raise ImportError("Pinecone SDK is not installed. Run: pip install pinecone-client")
+
+    pc = Pinecone(api_key=config.PINECONE_API_KEY)
+    index_name = config.PINECONE_INDEX_NAME
+
+    if index_name not in pc.list_indexes().names():
+        logger.info("Index '%s' not found in Pinecone. Creating it now...", index_name)
+        
+        # Dynamically get the dimension from the embedding model (e.g., 768 for Gemini, 1536 for OpenAI)
+        # This makes a tiny 1-token API call to check the size
+        sample_vector = embeddings.embed_query("test")
+        dimension = len(sample_vector)
+        
+        pc.create_index(
+            name=index_name,
+            dimension=dimension,
+            metric="cosine",
+            spec=ServerlessSpec(
+                cloud="aws", 
+                region="us-east-1" # You can change this if your Pinecone project is elsewhere
+            )
+        )
+        logger.info("Index '%s' created successfully with dimension %d.", index_name, dimension)
+    else:
+        logger.info("Pinecone index '%s' already exists.", index_name)

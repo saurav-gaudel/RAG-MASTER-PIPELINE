@@ -1,0 +1,24 @@
+services:
+  rag-assistant:
+    build:
+      context: .
+    ports:
+      - "${APP_PORT:-8501}:8501"
+    environment:
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      GEMINI_CHAT_MODEL: ${GEMINI_CHAT_MODEL:-}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-}
+      VECTOR_DB: ${VECTOR_DB:-faiss}
+      PINECONE_API_KEY: ${PINECONE_API_KEY:-}
+      PINECONE_INDEX_NAME: ${PINECONE_INDEX_NAME:-}
+      PINECONE_NAMESPACE: ${PINECONE_NAMESPACE:-}
+      RERANKER: ${RERANKER:-simple}
+    volumes:
+      - app-data:/app/data
+      - vectorstore:/app/vectorstore
+    init: true
+    restart: unless-stopped
+
+volumes:
+  app-data:
+  vectorstore:

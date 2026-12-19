@@ -16,7 +16,7 @@ def get_int(name: str, default: int = 0) -> int:
         return default
 
 #Defining root directory of the project
-PROJECT_ROOT = Path(__file__).parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parent
 
 DOCUMENTS_DIR = PROJECT_ROOT / "data" / "documents"
 EVALUATION_DIR = PROJECT_ROOT / "data" / "evaluation"

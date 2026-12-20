@@ -26,7 +26,10 @@ RUN groupadd --system --gid 10001 app \
 
 COPY --from=builder /wheels /wheels
 COPY requirements.txt .
-RUN python -m pip install --no-index --find-links=/wheels -r requirements.txt \
+RUN python -m pip install --no-index --find-links=/wheels \
+    -i https://pypi.tuna.tsinghua.edu.cn/simple \
+    --trusted-host pypi.tuna.tsinghua.edu.cn \
+    -r requirements.txt \
     && rm -rf /wheels
 
 COPY --chown=app:app . .

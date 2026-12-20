@@ -2,6 +2,9 @@ import logging
 import traceback
 
 import streamlit as st
+import os
+
+api_key = os.getenv("GOOGLE_API_KEY") or st.secrets.get("GOOGLE_API_KEY")
 
 import config
 from src.indexing import (

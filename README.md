@@ -1,4 +1,5 @@
 # RAG-MASTER-PIPELINE
+# https://rag-master-app.streamlit.app
 
 > A document question-answering pipeline built on retrieval-augmented generation (RAG): hybrid search (FAISS + BM25), query expansion, and cross-encoder reranking over your own documents.
 
